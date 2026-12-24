@@ -4,8 +4,8 @@ import { Note } from "@/types";
 import { UUID } from "@/types/note.types";
 import { formatNoteDateTime } from "@/utils/format-note-date";
 import { countWords } from "@/utils/note-content";
-import { Button, Drawer, Switch, toast } from "@heroui/react";
-import { Archive, Star, Trash, Undo2 } from "lucide-react";
+import { Button, Drawer, Switch } from "@heroui/react";
+import { Archive, Star, Trash } from "lucide-react";
 
 const EMPTY_TAG_IDS: UUID[] = [];
 
@@ -24,38 +24,8 @@ export function DrawerMenuActions({
   const archiveNote = useNoteStore((s) => s.archiveNote);
   const unarchiveNote = useNoteStore((s) => s.unarchiveNote);
   const trashNote = useNoteStore((s) => s.trashNote);
-  const restoreNote = useNoteStore((s) => s.restoreNote);
   const tags = useNoteStore((s) => s.tags);
   const tagIds = useNoteStore((s) => s.tagIdsByNote[note.id] ?? EMPTY_TAG_IDS);
-  const isFavoritePending = useNoteStore(
-    (s) => s.actionStatus.toggleFavoriteNote.pending,
-  );
-  const isArchivePending = useNoteStore(
-    (s) => s.actionStatus.archiveNote.pending,
-  );
-  const isUnarchivePending = useNoteStore(
-    (s) => s.actionStatus.unarchiveNote.pending,
-  );
-  const isTrashPending = useNoteStore((s) => s.actionStatus.trashNote.pending);
-  const isTagMutationPending = useNoteStore(
-    (s) =>
-      s.actionStatus.assignTag.pending ||
-      s.actionStatus.unassignTag.pending ||
-      s.actionStatus.createTag.pending,
-  );
-  const error = useNoteStore(
-    (s) =>
-      s.actionStatus.toggleFavoriteNote.error ??
-      s.actionStatus.archiveNote.error ??
-      s.actionStatus.unarchiveNote.error ??
-      s.actionStatus.trashNote.error,
-  );
-  const isBusy =
-    isFavoritePending ||
-    isArchivePending ||
-    isUnarchivePending ||
-    isTrashPending ||
-    isTagMutationPending;
 
   if (!open || !note) return null;
 
@@ -68,8 +38,6 @@ export function DrawerMenuActions({
   const canEditTags = note.status !== "trash";
 
   const handleToggleArchive = (note: Note) => {
-    if (isBusy) return;
-
     if (note.status === "archive") {
       void unarchiveNote(note.id);
     } else {
@@ -77,50 +45,13 @@ export function DrawerMenuActions({
     }
   };
 
-  const handleTrash = async () => {
-    if (isBusy) return;
-
-    const trashed = await trashNote(note.id);
-
-    if (!trashed) {
-      toast.danger("No se pudo mover la nota a la papelera");
-      return;
-    }
-
+  const handleTrash = () => {
+    void trashNote(note.id);
     onOpenChange(false);
-
-    let toastKey = "";
-
-    toastKey = toast.success("Nota movida a la papelera", {
-      timeout: 6000,
-      actionProps: {
-        variant: "ghost",
-        size: "sm",
-        isIconOnly: true,
-        "aria-label": "Deshacer",
-        children: <Undo2 className="size-4" />,
-        onPress: async () => {
-          toast.close(toastKey);
-
-          const restored = await restoreNote(trashed.id);
-
-          if (restored) {
-            toast.success("Nota restaurada");
-            return;
-          }
-
-          toast.danger("No se pudo restaurar la nota");
-        },
-      },
-    });
   };
+
   return (
-    <Drawer
-      isOpen={open}
-      onOpenChange={(nextOpen) => {
-        if (!isBusy) onOpenChange(nextOpen);
-      }}
-    >
+    <Drawer isOpen={open} onOpenChange={onOpenChange}>
       <Drawer.Backdrop>
         <Drawer.Content placement="right">
           <Drawer.Dialog>
@@ -144,9 +75,7 @@ export function DrawerMenuActions({
                     </div>
                     <Switch
                       isSelected={note.is_favorite}
-                      isDisabled={isBusy}
                       onChange={() => {
-                        if (isBusy) return;
                         void toggleFavorite(note.id);
                       }}
                     >
@@ -167,7 +96,6 @@ export function DrawerMenuActions({
                     </div>
                     <Switch
                       isSelected={note.status === "archive"}
-                      isDisabled={isBusy}
                       onChange={() => handleToggleArchive(note)}
                     >
                       <Switch.Content>
@@ -177,12 +105,6 @@ export function DrawerMenuActions({
                       </Switch.Content>
                     </Switch>
                   </div>
-
-                  {error && (
-                    <p role="alert" className="text-sm text-danger">
-                      {error}
-                    </p>
-                  )}
                 </section>
 
                 {canEditTags && (
@@ -190,7 +112,7 @@ export function DrawerMenuActions({
                     <h3 className="text-lg font-medium text-foreground">
                       Etiquetas
                     </h3>
-                    <NoteTagsEditor noteId={note.id} isDisabled={isBusy} />
+                    <NoteTagsEditor noteId={note.id} />
                   </section>
                 )}
 
@@ -224,7 +146,7 @@ export function DrawerMenuActions({
                     <span className="font-medium text-foreground">
                       Etiquetas:{" "}
                     </span>
-                    <span className="break-words">{tagsLabel}</span>
+                    <span className="wrap-break-word">{tagsLabel}</span>
                   </div>
 
                   <div className="flex gap-2">
@@ -240,22 +162,17 @@ export function DrawerMenuActions({
               <Button
                 className="w-full"
                 variant="outline"
-                isDisabled={isBusy}
-                onPress={() => {
-                  if (isBusy) return;
-                  onOpenChange(false);
-                }}
+                onPress={() => onOpenChange(false)}
               >
                 Cerrar menú
               </Button>
               <Button
                 className="w-full"
                 variant="danger-soft"
-                isDisabled={isBusy}
-                onPress={() => void handleTrash()}
+                onPress={() => handleTrash()}
               >
                 <Trash />
-                {isTrashPending ? "Moviendo..." : "Mover a papelera"}
+                Mover a papelera
               </Button>
             </Drawer.Footer>
           </Drawer.Dialog>
