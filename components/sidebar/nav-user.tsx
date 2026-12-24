@@ -20,20 +20,18 @@ import {
   LogOut,
   UserPen,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export function NavUser() {
+  const router = useRouter();
   const profile = useNoteStore((s) => s.profile);
   const loadProfile = useNoteStore((s) => s.loadProfile);
   const updateProfile = useNoteStore((s) => s.updateProfile);
-  const login = useNoteStore((s) => s.login);
   const logout = useNoteStore((s) => s.logout);
   const isUpdating = useNoteStore((s) => s.actionStatus.updateProfile.pending);
-  const isLoggingIn = useNoteStore((s) => s.actionStatus.login.pending);
   const isLoggingOut = useNoteStore((s) => s.actionStatus.logout.pending);
-  const actionError = useNoteStore(
-    (s) => s.actionStatus.updateProfile.error ?? s.actionStatus.login.error,
-  );
+  const actionError = useNoteStore((s) => s.actionStatus.updateProfile.error);
 
   const [open, setOpen] = useState(false);
   const [shortcutsModalOpen, setShorcutsModalOpen] = useState(false);
@@ -41,7 +39,6 @@ export function NavUser() {
   const [error, setError] = useState<string | null>(null);
 
   const isAuthenticated = profile !== null;
-  const isSubmitting = isAuthenticated ? isUpdating : isLoggingIn;
   const displayName = profile?.username ?? "Invitado";
 
   useShortcut("shortcut-modal.open", () => {
@@ -52,18 +49,9 @@ export function NavUser() {
     void loadProfile();
   }, [loadProfile]);
 
-  useEffect(() => {
-    if (!open) return;
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUsername(profile?.username ?? "");
-    setError(null);
-  }, [open, profile]);
-
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    if (isSubmitting) return;
+    if (isUpdating || !isAuthenticated) return;
 
     const trimmedUsername = username.trim();
     if (!trimmedUsername) {
@@ -72,11 +60,7 @@ export function NavUser() {
     }
 
     setError(null);
-
-    const saved = isAuthenticated
-      ? await updateProfile({ username: trimmedUsername })
-      : await login({ username: trimmedUsername });
-
+    const saved = await updateProfile({ username: trimmedUsername });
     if (saved) setOpen(false);
   };
 
@@ -104,23 +88,31 @@ export function NavUser() {
         </Button>
         <Dropdown.Popover>
           <Dropdown.Menu>
-            <Dropdown.Item
-              textValue={isAuthenticated ? "Editar perfil" : "Iniciar sesión"}
-              isDisabled={isLoggingOut}
-              onPress={() => {
-                if (isLoggingOut) return;
-                setOpen(true);
-              }}
-            >
-              {isAuthenticated ? (
+            {isAuthenticated ? (
+              <Dropdown.Item
+                textValue="Editar perfil"
+                isDisabled={isLoggingOut}
+                onPress={() => {
+                  if (isLoggingOut) return;
+                  setUsername(profile?.username ?? "");
+                  setError(null);
+                  setOpen(true);
+                }}
+              >
                 <UserPen className="size-4 shrink-0 text-muted" />
-              ) : (
+                <Label>Editar perfil</Label>
+              </Dropdown.Item>
+            ) : (
+              <Dropdown.Item
+                textValue="Iniciar sesión"
+                onPress={() => {
+                  router.push("/signin");
+                }}
+              >
                 <LogIn className="size-4 shrink-0 text-muted" />
-              )}
-              <Label>
-                {isAuthenticated ? "Editar perfil" : "Iniciar sesión"}
-              </Label>
-            </Dropdown.Item>
+                <Label>Iniciar sesión</Label>
+              </Dropdown.Item>
+            )}
 
             <Dropdown.Item
               textValue="Abrir atajos"
@@ -137,9 +129,10 @@ export function NavUser() {
                 textValue="Cerrar sesión"
                 variant="danger"
                 isDisabled={isLoggingOut}
-                onPress={() => {
+                onPress={async () => {
                   if (isLoggingOut) return;
-                  void logout();
+                  const ok = await logout();
+                  if (ok) router.push("/signin");
                 }}
               >
                 <LogOut className="size-4 shrink-0 text-danger" />
@@ -154,16 +147,14 @@ export function NavUser() {
         <Modal.Backdrop
           isOpen={open}
           onOpenChange={(nextOpen) => {
-            if (!isSubmitting) setOpen(nextOpen);
+            if (!isUpdating) setOpen(nextOpen);
           }}
         >
           <Modal.Container>
             <Modal.Dialog className="sm:max-w-md">
-              <Modal.CloseTrigger isDisabled={isSubmitting} />
+              <Modal.CloseTrigger isDisabled={isUpdating} />
               <Modal.Header>
-                <Modal.Heading>
-                  {isAuthenticated ? "Editar perfil" : "Iniciar sesión"}
-                </Modal.Heading>
+                <Modal.Heading>Editar perfil</Modal.Heading>
               </Modal.Header>
               <Modal.Body>
                 <form
@@ -195,24 +186,20 @@ export function NavUser() {
               </Modal.Body>
               <Modal.Footer>
                 <Button
+                  slot="close"
+                  type="button"
                   variant="secondary"
-                  isDisabled={isSubmitting}
-                  onPress={() => setOpen(false)}
+                  isDisabled={isUpdating}
                 >
                   Cancelar
                 </Button>
                 <Button
-                  type="submit"
                   form="profile-form"
-                  isDisabled={isSubmitting || !username.trim()}
+                  isPending={isUpdating}
+                  type="submit"
+                  variant="primary"
                 >
-                  {isSubmitting
-                    ? isAuthenticated
-                      ? "Guardando..."
-                      : "Ingresando..."
-                    : isAuthenticated
-                      ? "Guardar cambios"
-                      : "Iniciar sesión"}
+                  Guardar cambios
                 </Button>
               </Modal.Footer>
             </Modal.Dialog>
@@ -221,7 +208,7 @@ export function NavUser() {
       </Modal>
 
       <ShortcutsModal
-        open={!!shortcutsModalOpen}
+        open={shortcutsModalOpen}
         onOpenChange={setShorcutsModalOpen}
       />
     </section>
