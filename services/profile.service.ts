@@ -6,7 +6,7 @@ import type {
 import type { Profile } from "@/types/user.types";
 
 export interface ProfileService {
-  get(): Promise<Profile>;
+  get(): Promise<Profile | null>;
   update(input: UpdateProfileInput): Promise<Profile>;
 }
 
