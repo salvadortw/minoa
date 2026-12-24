@@ -2,8 +2,14 @@
 
 import { EmptyState } from "@/components/notes/empty-state";
 import { NoteItem } from "@/components/notes/note-item";
+import { SkeletonNotes } from "@/components/notes/skeleton-notes";
+import { useShortcut } from "@/keyboard/use-shortcut";
 import { useNoteStore } from "@/store/note";
-import { SYSTEM_VIEWS, isSystemView, type SystemViewId } from "@/types/view.types";
+import {
+  SYSTEM_VIEWS,
+  isSystemView,
+  type SystemViewId,
+} from "@/types/view.types";
 import { Search, Tag as TagIcon } from "lucide-react";
 import { useEffect } from "react";
 
@@ -31,16 +37,30 @@ const EMPTY_STATES: Record<
 
 export function NoteList() {
   const currentView = useNoteStore((s) => s.currentView);
+  const activeNote = useNoteStore((s) => s.currentActiveNote);
   const notes = useNoteStore((s) => s.notes);
   const searchQuery = useNoteStore((s) => s.searchQuery);
   const loadNotes = useNoteStore((s) => s.loadNotes);
   const createNote = useNoteStore((s) => s.createNote);
-  const isCreating = useNoteStore((s) => s.actionStatus.createNote.pending);
+  const trashNote = useNoteStore((s) => s.trashNote);
+  const toggleFavoriteNote = useNoteStore((s) => s.toggleFavoriteNote);
   const isSearching = useNoteStore((s) => s.actionStatus.searchNotes.pending);
   const isLoading = useNoteStore((s) => s.actionStatus.loadNotes.pending);
   const error = useNoteStore(
     (s) => s.actionStatus.loadNotes.error ?? s.actionStatus.searchNotes.error,
   );
+
+  useShortcut("note.trash", () => {
+    if (activeNote) {
+      void trashNote(activeNote.id);
+    }
+  });
+
+  useShortcut("note.favorite", () => {
+    if (activeNote) {
+      void toggleFavoriteNote(activeNote.id);
+    }
+  });
 
   useEffect(() => {
     void loadNotes(currentView);
@@ -50,17 +70,14 @@ export function NoteList() {
     currentView.kind === "system"
       ? SYSTEM_VIEWS.find((item) => item.id === currentView.id)
       : null;
-  const isEmpty = notes.length === 0 && !isLoading && !isSearching && !error;
+  const showSkeleton = isLoading || isSearching;
+  const isEmpty = notes.length === 0 && !showSkeleton && !error;
   const showSearchEmpty = isEmpty && searchQuery.length > 0;
   const showViewEmpty = isEmpty && !searchQuery;
 
   return (
     <section className="h-screen overflow-y-auto scrollbar-thumb-background-secondary">
-      {(isLoading || isSearching) && (
-        <p className="pb-2 text-sm text-muted">
-          {isSearching ? "Buscando..." : "Cargando notas..."}
-        </p>
-      )}
+      {showSkeleton && <SkeletonNotes />}
       {error && (
         <p role="alert" className="pb-2 text-sm text-danger">
           {error}
@@ -84,11 +101,7 @@ export function NoteList() {
             isSystemView(currentView, "all")
               ? {
                   label: "Crear nota",
-                  onPress: () => {
-                    if (isCreating) return;
-                    void createNote();
-                  },
-                  isDisabled: isCreating,
+                  onPress: () => void createNote(),
                 }
               : undefined
           }
@@ -103,7 +116,7 @@ export function NoteList() {
         />
       )}
 
-      {notes.length > 0 && (
+      {!showSkeleton && notes.length > 0 && (
         <ul className="flex flex-col gap-2">
           {notes.map((note) => (
             <NoteItem key={note.id} note={note} />
