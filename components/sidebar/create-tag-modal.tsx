@@ -4,7 +4,7 @@ import { useNoteStore } from "@/store/note";
 import { TagColor } from "@/types";
 import { Tag, TAG_COLORS } from "@/types/tag.types";
 import { Button, Input, Label, Modal, Surface, TextField } from "@heroui/react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 
 interface CreateTagModalProps {
   open: boolean;
@@ -22,13 +22,9 @@ export function CreateTagModal({
   const [color, setColor] = useState<TagColor>(TAG_COLORS[0]);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>("");
-  const [isPending, startTransition] = useTransition();
   const createTag = useNoteStore((s) => s.createTag);
   const updateTag = useNoteStore((s) => s.updateTag);
   const isEdit = mode === "edit";
-  const actionError = useNoteStore((s) =>
-    isEdit ? s.actionStatus.updateTag.error : s.actionStatus.createTag.error,
-  );
 
   useEffect(() => {
     if (!open) return;
@@ -40,14 +36,11 @@ export function CreateTagModal({
   }, [open, tag, isEdit]);
 
   function handleClose() {
-    if (isPending) return;
     onOpenChange(false);
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    if (isPending) return;
 
     const trimmedName = name.trim();
 
@@ -63,37 +56,22 @@ export function CreateTagModal({
       return;
     }
 
-    startTransition(async () => {
-      try {
-        const saved =
-          mode === "edit"
-            ? await updateTag(tag!.id, { name: trimmedName, color })
-            : await createTag({ name: trimmedName, color });
+    if (isEdit) {
+      void updateTag(tag!.id, { name: trimmedName, color });
+    } else {
+      void createTag({ name: trimmedName, color });
+    }
 
-        if (!saved) {
-          setError("No se pudo guardar la etiqueta. Inténtalo nuevamente.");
-          return;
-        }
-
-        onOpenChange(false);
-      } catch {
-        setError("Ocurrió un error inesperado. Inténtalo nuevamente.");
-      }
-    });
+    onOpenChange(false);
   }
 
   return (
     <div>
       <Modal>
-        <Modal.Backdrop
-          isOpen={open}
-          onOpenChange={(nextOpen) => {
-            if (!isPending) onOpenChange(nextOpen);
-          }}
-        >
-          <Modal.Container placement="auto">
-            <Modal.Dialog className="sm:max-w-md">
-              <Modal.CloseTrigger isDisabled={isPending} />
+          <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
+            <Modal.Container placement="auto">
+              <Modal.Dialog className="sm:max-w-md">
+                <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>
                   {isEdit ? "Editar etiqueta" : "Crear etiqueta"}
@@ -117,7 +95,6 @@ export function CreateTagModal({
                         }}
                         type="text"
                         variant="secondary"
-                        isDisabled={isPending}
                       >
                         <Label>Nombre</Label>
                         <Input placeholder="Música" />
@@ -136,12 +113,8 @@ export function CreateTagModal({
                               variant={color === item ? "secondary" : "ghost"}
                               aria-label={`Seleccionar color ${item}`}
                               aria-pressed={color === item}
-                              onPress={() => {
-                                if (isPending) return;
-                                setColor(item);
-                              }}
+                              onPress={() => setColor(item)}
                               isIconOnly
-                              isDisabled={isPending}
                             >
                               <span
                                 className="size-6 rounded-full inline-block"
@@ -153,34 +126,20 @@ export function CreateTagModal({
                       </div>
                     </div>
 
-                    {(error || actionError) && (
+                    {error && (
                       <p role="alert" className="text-sm text-danger">
-                        {error ?? actionError}
+                        {error}
                       </p>
                     )}
                   </form>
                 </Surface>
               </Modal.Body>
               <Modal.Footer>
-                <Button
-                  variant="secondary"
-                  onPress={handleClose}
-                  isDisabled={isPending}
-                >
+                <Button variant="secondary" onPress={handleClose}>
                   Cancelar
                 </Button>
-                <Button
-                  type="submit"
-                  form="tag-form"
-                  isDisabled={isPending || !name.trim()}
-                >
-                  {isPending
-                    ? isEdit
-                      ? "Guardando..."
-                      : "Creando..."
-                    : isEdit
-                      ? "Guardar cambios"
-                      : "Crear etiqueta"}
+                <Button type="submit" form="tag-form" isDisabled={!name.trim()}>
+                  {isEdit ? "Guardar cambios" : "Crear etiqueta"}
                 </Button>
               </Modal.Footer>
             </Modal.Dialog>
