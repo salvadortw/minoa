@@ -4,7 +4,7 @@ import { CreateTagModal } from "@/components/sidebar/create-tag-modal";
 import { useNoteStore } from "@/store/note";
 import { Tag } from "@/types";
 import { UUID } from "@/types/note.types";
-import { Button, Dropdown, Label, toast } from "@heroui/react";
+import { Button, Dropdown, Label } from "@heroui/react";
 import { Ellipsis, Pencil, Trash } from "lucide-react";
 import { useState } from "react";
 
@@ -15,26 +15,12 @@ export function TagList() {
   const currentView = useNoteStore((s) => s.currentView);
   const setView = useNoteStore((s) => s.setCurrentView);
   const isLoading = useNoteStore((s) => s.actionStatus.loadTags.pending);
-  const isCreating = useNoteStore((s) => s.actionStatus.createTag.pending);
-  const isUpdating = useNoteStore((s) => s.actionStatus.updateTag.pending);
-  const isDeleting = useNoteStore((s) => s.actionStatus.deleteTag.pending);
-  const error = useNoteStore(
-    (s) => s.actionStatus.loadTags.error ?? s.actionStatus.deleteTag.error,
-  );
-  const isTagMutationPending = isCreating || isUpdating || isDeleting;
+  const error = useNoteStore((s) => s.actionStatus.loadTags.error);
 
-  const handleDeleteTag = async (id: UUID) => {
-    if (isTagMutationPending) return;
-
-    const deleted = await deleteTag(id);
-
-    if (deleted) {
-      toast.success("Etiqueta eliminada");
-      return;
-    }
-
-    toast.danger("No se pudo eliminar la etiqueta");
+  const handleDeleteTag = (id: UUID) => {
+    void deleteTag(id);
   };
+
   return (
     <div className="flex flex-col gap-1">
       {isLoading && <span className="text-sm text-muted">Cargando...</span>}
@@ -70,7 +56,6 @@ export function TagList() {
                 isIconOnly
                 size="sm"
                 className="text-muted"
-                isDisabled={isTagMutationPending}
               >
                 <Ellipsis />
               </Button>
@@ -78,11 +63,7 @@ export function TagList() {
                 <Dropdown.Menu>
                   <Dropdown.Item
                     textValue="Editar etiqueta"
-                    isDisabled={isTagMutationPending}
-                    onPress={() => {
-                      if (isTagMutationPending) return;
-                      setSelectedTag(tag);
-                    }}
+                    onPress={() => setSelectedTag(tag)}
                   >
                     <Pencil className="size-4 shrink-0 text-muted" />
                     <Label>Editar</Label>
@@ -91,8 +72,7 @@ export function TagList() {
                   <Dropdown.Item
                     textValue="Eliminar etiqueta"
                     variant="danger"
-                    isDisabled={isTagMutationPending}
-                    onPress={() => void handleDeleteTag(tag.id)}
+                    onPress={() => handleDeleteTag(tag.id)}
                   >
                     <Trash className="size-4 shrink-0 text-danger" />
                     <Label>Eliminar</Label>
