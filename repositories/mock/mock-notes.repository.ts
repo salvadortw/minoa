@@ -5,6 +5,7 @@ import type {
 } from "@/repositories/notes.repository";
 import type { Note, NoteTag, UUID } from "@/types/note.types";
 import type { NoteView } from "@/types/view.types";
+import { noteMatchesView } from "@/utils/note-view";
 import { MOCK_USER_ID } from "./mock-data";
 import { mockState } from "./mock-store";
 
@@ -17,27 +18,11 @@ function findNote(id: UUID): Note | undefined {
   return notes.find((note) => note.id === id);
 }
 
-function hasTag(noteId: UUID, tagId: UUID): boolean {
-  return noteTags.some(
-    (relation) => relation.note_id === noteId && relation.tag_id === tagId,
-  );
-}
-
 function matchesView(note: Note, view: NoteView): boolean {
-  if (view.kind === "tag") {
-    return note.status !== "trash" && hasTag(note.id, view.id);
-  }
-
-  switch (view.id) {
-    case "all":
-      return note.status === "active";
-    case "favorite":
-      return note.status === "active" && note.is_favorite;
-    case "archive":
-      return note.status === "archive";
-    case "trash":
-      return note.status === "trash";
-  }
+  const tagIds = noteTags
+    .filter((relation) => relation.note_id === note.id)
+    .map((relation) => relation.tag_id);
+  return noteMatchesView(note, view, tagIds);
 }
 
 function matchesSearch(note: Note, normalizedQuery: string): boolean {
@@ -172,12 +157,10 @@ export const mockNotesRepository: NotesRepository = {
 
   async addTag(noteId, tagId) {
     if (!findNote(noteId) || !tags.some((tag) => tag.id === tagId)) return null;
-    if (
-      noteTags.some(
-        (relation) => relation.note_id === noteId && relation.tag_id === tagId,
-      )
-    )
-      return null;
+    const existing = noteTags.find(
+      (relation) => relation.note_id === noteId && relation.tag_id === tagId,
+    );
+    if (existing) return copy(existing);
     const relation: NoteTag = {
       note_id: noteId,
       tag_id: tagId,
