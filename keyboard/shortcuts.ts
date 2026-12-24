@@ -39,6 +39,17 @@ export const SHORTCUTS: Record<ShortcutId, ShortcutDefinition> = {
     meta: true,
     shift: true,
   },
+
+  "note.trash": {
+    key: "Delete",
+    description: "Mover nota a la papelera",
+    meta: true,
+  },
+
+  "note.favorite": {
+    key: "f",
+    description: "Añadir/Quitar nota a favorito",
+  },
 };
 
 export const SHORTCUTS_LIST = Object.entries(SHORTCUTS).map(
