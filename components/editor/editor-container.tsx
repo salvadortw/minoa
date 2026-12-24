@@ -13,6 +13,8 @@ import { useState } from "react";
 export function EditorContainer() {
   const [openMenu, setOpenMenu] = useState<boolean | null>(false);
   const activeNote = useNoteStore((s) => s.currentActiveNote);
+  const isSaving = useNoteStore((s) => s.actionStatus.updateNote.pending);
+  const saveError = useNoteStore((s) => s.actionStatus.updateNote.error);
 
   useShortcut("menu-note.open", () => {
     if (activeNote) {
@@ -32,7 +34,12 @@ export function EditorContainer() {
         )}
 
         {activeNote.status !== "trash" && (
-          <header className="flex justify-end">
+          <header className="flex items-center gap-2 justify-end">
+            {(isSaving || saveError) && (
+              <span className="text-xs text-muted">
+                {isSaving ? "Guardando..." : saveError}
+              </span>
+            )}
             <Button
               variant="ghost"
               isIconOnly
