@@ -3,6 +3,9 @@ import { mockProfileRepository } from "./mock/mock-profile.repository";
 import { mockTagsRepository } from "./mock/mock-tags.repository";
 import type { NotesRepository } from "./notes.repository";
 import type { ProfileRepository } from "./profile.repository";
+import { supabaseNotesRepository } from "./supabase/supabase-notes.repository";
+import { supabaseProfileRepository } from "./supabase/supabase-profile.repository";
+import { supabaseTagsRepository } from "./supabase/supabase-tags.repository";
 import type { TagsRepository } from "./tags.repository";
 
 export interface Repositories {
@@ -15,7 +18,11 @@ export type DataSource = "mock" | "supabase";
 
 export function createRepositories(dataSource: DataSource): Repositories {
   if (dataSource === "supabase") {
-    throw new Error("Los repositorios de Supabase todavía no están implementados");
+    return {
+      notes: supabaseNotesRepository,
+      tags: supabaseTagsRepository,
+      profile: supabaseProfileRepository,
+    };
   }
 
   return {
