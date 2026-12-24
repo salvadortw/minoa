@@ -10,7 +10,8 @@ export function ThemeSwitcher() {
   const { resolvedTheme, setTheme, theme } = useTheme();
 
   useEffect(() => {
-    setMounted(true);
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   const activeTheme = theme === "system" ? resolvedTheme : theme;
