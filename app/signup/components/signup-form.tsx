@@ -1,5 +1,6 @@
 "use client";
 
+import { useNoteStore } from "@/store/note";
 import {
   MAX_LENGTH_PASSWORD,
   MIN_LENGTH_PASSWORD,
@@ -15,50 +16,58 @@ import {
   TextField,
 } from "@heroui/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function SignUpForm() {
+  const router = useRouter();
+  const signUp = useNoteStore((s) => s.signUp);
+  const isPending = useNoteStore((s) => s.actionStatus.signUp.pending);
+  const actionError = useNoteStore((s) => s.actionStatus.signUp.error);
+
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const isDisabled =
-    username === "" ||
-    username.length < MIN_LENGTH_USERNAME ||
+    isPending ||
+    username.trim().length < MIN_LENGTH_USERNAME ||
     email === "" ||
     !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email) ||
-    password === "" ||
     password.length < MIN_LENGTH_PASSWORD;
 
-  const onSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data: Record<string, string> = {};
+    if (isPending) return;
 
-    // Convert FormData to plain object
-    formData.forEach((value, key) => {
-      data[key] = value.toString();
+    const ok = await signUp({
+      username: username.trim(),
+      email: email.trim(),
+      password,
     });
 
-    alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`);
+    if (ok) {
+      router.push("/");
+      router.refresh();
+    }
   };
 
   return (
     <Form
       className="flex w-sm flex-col gap-4 border rounded-md p-6"
-      onSubmit={onSubmit}
+      onSubmit={(e) => void onSubmit(e)}
     >
       <header className="text-2xl font-medium">Regístrate</header>
+
       <TextField
         isRequired
-        onChange={(e) => setUsername(e)}
+        onChange={(value) => setUsername(value)}
         name="username"
         type="text"
         validate={(value) => {
-          if (value.length < 3) {
-            return "El nombre debe tener mínimo 2 caracteres.";
+          if (value.trim().length < MIN_LENGTH_USERNAME) {
+            return `El nombre debe tener mínimo ${MIN_LENGTH_USERNAME} caracteres.`;
           }
-
           return null;
         }}
       >
@@ -69,14 +78,13 @@ export function SignUpForm() {
 
       <TextField
         isRequired
-        onChange={(e) => setEmail(e)}
+        onChange={(value) => setEmail(value)}
         name="email"
         type="email"
         validate={(value) => {
           if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value)) {
             return "Por favor, ingrese un correo válido.";
           }
-
           return null;
         }}
       >
@@ -87,7 +95,7 @@ export function SignUpForm() {
 
       <TextField
         isRequired
-        onChange={(e) => setPassword(e)}
+        onChange={(value) => setPassword(value)}
         minLength={MIN_LENGTH_PASSWORD}
         maxLength={MAX_LENGTH_PASSWORD}
         name="password"
@@ -102,19 +110,30 @@ export function SignUpForm() {
         <Label>Contraseña</Label>
         <Input placeholder="Ingresa tu contraseña" />
         <Description>
-          Debe tener al menos {MIN_LENGTH_PASSWORD} caracteres.{" "}
+          Debe tener al menos {MIN_LENGTH_PASSWORD} caracteres.
         </Description>
         <FieldError />
       </TextField>
 
-      <Button type="submit" className="w-full" isDisabled={isDisabled}>
-        Regístrate
+      {actionError && (
+        <p role="alert" className="text-sm text-danger">
+          {actionError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        className="w-full"
+        isDisabled={isDisabled}
+        isPending={isPending}
+      >
+        {isPending ? "Registrando..." : "Resgístrate"}
       </Button>
 
       <footer className="text-sm text-muted text-center">
         ¿Ya tienes cuenta?{" "}
         <Link href="/signin" className="text-accent">
-          Inicia Sesión
+          Inicia sesión
         </Link>
       </footer>
     </Form>
