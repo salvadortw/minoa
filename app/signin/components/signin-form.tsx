@@ -1,6 +1,8 @@
 "use client";
 
+import { useNoteStore } from "@/store/note";
 import { MAX_LENGTH_PASSWORD, MIN_LENGTH_PASSWORD } from "@/types";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@/utils/demo-account";
 import {
   Button,
   Description,
@@ -11,47 +13,69 @@ import {
   TextField,
 } from "@heroui/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function SignInForm() {
+  const router = useRouter();
+  const signIn = useNoteStore((s) => s.signIn);
+  const isPending = useNoteStore((s) => s.actionStatus.signIn.pending);
+  const actionError = useNoteStore((s) => s.actionStatus.signIn.error);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
 
   const isDisabled =
+    isPending ||
     email === "" ||
     !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email) ||
     password === "" ||
     password.length < MIN_LENGTH_PASSWORD;
 
-  const onSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data: Record<string, string> = {};
+    if (isPending) return;
+    setLocalError(null);
 
-    // Convert FormData to plain object
-    formData.forEach((value, key) => {
-      data[key] = value.toString();
-    });
+    const ok = await signIn({ email: email.trim(), password });
+    if (ok) {
+      router.push("/");
+      router.refresh();
+      return;
+    }
 
-    alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`);
+    // actionError is rendered from store; keep a local fallback
+    setLocalError(null);
+  };
+
+  const onDemoSignIn = async () => {
+    if (isPending) return;
+    setLocalError(null);
+
+    const ok = await signIn({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
+    if (ok) {
+      router.push("/");
+      router.refresh();
+    }
   };
 
   return (
     <Form
       className="flex w-sm flex-col gap-4 border rounded-md p-6"
-      onSubmit={onSubmit}
+      onSubmit={(e) => void onSubmit(e)}
     >
-      <header className="text-2xl font-medium">Iniciar Sesión</header>
+      <header className="text-2xl font-medium">Iniciar sesión</header>
+
       <TextField
         isRequired
-        onChange={(e) => setEmail(e)}
+        onChange={(value) => setEmail(value)}
         name="email"
         type="email"
         validate={(value) => {
           if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value)) {
             return "Por favor, ingrese un correo válido.";
           }
-
           return null;
         }}
       >
@@ -62,7 +86,7 @@ export function SignInForm() {
 
       <TextField
         isRequired
-        onChange={(e) => setPassword(e)}
+        onChange={(value) => setPassword(value)}
         minLength={MIN_LENGTH_PASSWORD}
         maxLength={MAX_LENGTH_PASSWORD}
         name="password"
@@ -77,13 +101,33 @@ export function SignInForm() {
         <Label>Contraseña</Label>
         <Input placeholder="Ingresa tu contraseña" />
         <Description>
-          Debe tener al menos {MIN_LENGTH_PASSWORD} caracteres.{" "}
+          Debe tener al menos {MIN_LENGTH_PASSWORD} caracteres.
         </Description>
         <FieldError />
       </TextField>
 
-      <Button type="submit" className="w-full" isDisabled={isDisabled}>
-        Iniciar sesión
+      {(localError || actionError) && (
+        <p role="alert" className="text-sm text-danger">
+          {localError ?? actionError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        className="w-full"
+        isDisabled={isDisabled}
+        isPending={isPending}
+      >
+        {isPending ? "Iniciando sesión..." : "Inicia sesión"}
+      </Button>
+
+      <Button
+        variant="secondary"
+        className="w-full"
+        isDisabled={isPending}
+        onPress={() => void onDemoSignIn()}
+      >
+        Entrar con cuenta demo
       </Button>
 
       <footer className="text-sm text-muted text-center">
