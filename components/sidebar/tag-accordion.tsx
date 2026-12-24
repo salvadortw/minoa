@@ -11,12 +11,6 @@ import { useEffect, useState } from "react";
 export function TagAccordion() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const loadTags = useNoteStore((s) => s.loadTags);
-  const isTagMutationPending = useNoteStore(
-    (s) =>
-      s.actionStatus.createTag.pending ||
-      s.actionStatus.updateTag.pending ||
-      s.actionStatus.deleteTag.pending,
-  );
 
   useShortcut("create-tag-modal.open", () => {
     setIsModalOpen(true);
@@ -55,11 +49,7 @@ export function TagAccordion() {
         aria-label="Agregar etiqueta"
         variant="ghost"
         className="my-2.5"
-        isDisabled={isTagMutationPending}
-        onClick={() => {
-          if (isTagMutationPending) return;
-          setIsModalOpen(true);
-        }}
+        onClick={() => setIsModalOpen(true)}
       >
         <Plus />
       </Button>
