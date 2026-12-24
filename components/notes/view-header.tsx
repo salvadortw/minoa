@@ -6,7 +6,7 @@ import { useShortcut } from "@/keyboard/use-shortcut";
 import { useNoteStore } from "@/store/note";
 import { SYSTEM_VIEWS, isSystemView } from "@/types/view.types";
 import { Button, toast } from "@heroui/react";
-import { Pencil, RotateCcw, Shredder } from "lucide-react";
+import { Loader, Pencil, RotateCcw, Shredder } from "lucide-react";
 import { useState } from "react";
 
 export function ViewHeader() {
@@ -16,14 +16,11 @@ export function ViewHeader() {
   const tags = useNoteStore((s) => s.tags);
   const createNote = useNoteStore((s) => s.createNote);
   const restoreTrash = useNoteStore((s) => s.restoreTrash);
-  const isCreating = useNoteStore((s) => s.actionStatus.createNote.pending);
   const isLoading = useNoteStore((s) => s.actionStatus.loadNotes.pending);
   const loadError = useNoteStore((s) => s.actionStatus.loadNotes.error);
   const isClearing = useNoteStore((s) => s.actionStatus.clearTrash.pending);
   const isRestoring = useNoteStore((s) => s.actionStatus.restoreTrash.pending);
-  const error = useNoteStore(
-    (s) => s.actionStatus.createNote.error ?? s.actionStatus.restoreTrash.error,
-  );
+  const error = useNoteStore((s) => s.actionStatus.restoreTrash.error);
   const systemView =
     currentView.kind === "system"
       ? SYSTEM_VIEWS.find((item) => item.id === currentView.id)
@@ -65,10 +62,6 @@ export function ViewHeader() {
       <header className="flex justify-between items-center">
         <div>
           <h3 className="font-medium">{viewName}</h3>
-          {isCreating && <span className="text-xs text-muted">Creando...</span>}
-          {isRestoring && (
-            <span className="text-xs text-muted">Restaurando...</span>
-          )}
           {error && (
             <span role="alert" className="text-xs text-danger">
               {error}
@@ -83,11 +76,7 @@ export function ViewHeader() {
               size="sm"
               variant="secondary"
               aria-label="Crear nota"
-              isDisabled={isCreating}
-              onPress={() => {
-                if (isCreating) return;
-                void createNote();
-              }}
+              onPress={() => void createNote()}
             >
               <Pencil />
             </Button>
@@ -118,7 +107,11 @@ export function ViewHeader() {
                 isDisabled={!canManageTrash}
                 onPress={() => void handleRestoreTrash()}
               >
-                <RotateCcw />
+                {isRestoring ? (
+                  <Loader className="animate-spin" />
+                ) : (
+                  <RotateCcw />
+                )}
               </Button>
             </>
           )}
