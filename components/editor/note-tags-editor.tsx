@@ -11,31 +11,25 @@ import {
   Input,
   Label,
   ListBox,
-  Spinner,
   toast,
 } from "@heroui/react";
 import { Plus, X } from "lucide-react";
-import { useMemo, useRef, useState, type Key } from "react";
+import { useMemo, useState, type Key } from "react";
 
 const EMPTY_TAG_IDS: UUID[] = [];
 const CREATE_TAG_ID = "__create_tag__";
 
 interface NoteTagsEditorProps {
   noteId: UUID;
-  isDisabled?: boolean;
 }
 
-export function NoteTagsEditor({ noteId, isDisabled }: NoteTagsEditorProps) {
+export function NoteTagsEditor({ noteId }: NoteTagsEditorProps) {
   const tags = useNoteStore((s) => s.tags);
   const tagIds = useNoteStore((s) => s.tagIdsByNote[noteId] ?? EMPTY_TAG_IDS);
   const assignTagToNote = useNoteStore((s) => s.assignTagToNote);
   const unassignTagFromNote = useNoteStore((s) => s.unassignTagFromNote);
-  const createTag = useNoteStore((s) => s.createTag);
-  const isAssigning = useNoteStore((s) => s.actionStatus.assignTag.pending);
-  const isUnassigning = useNoteStore((s) => s.actionStatus.unassignTag.pending);
-  const isCreatingTag = useNoteStore((s) => s.actionStatus.createTag.pending);
+  const createTagAndAssign = useNoteStore((s) => s.createTagAndAssign);
   const [query, setQuery] = useState("");
-  const submittingRef = useRef(false);
 
   const selectedTags = useMemo(
     () =>
@@ -62,95 +56,56 @@ export function NoteTagsEditor({ noteId, isDisabled }: NoteTagsEditorProps) {
     ? tags.find((tag) => hasSameTagName(tag.name, query))
     : undefined;
   const canCreate = normalizedQuery.length > 0 && !exactMatch;
-  const isBusy = isDisabled || isAssigning || isUnassigning || isCreatingTag;
 
-  const handleAssignExisting = async (tag: Tag) => {
-    if (isBusy || submittingRef.current) return;
+  const handleAssignExisting = (tag: Tag) => {
     if (tagIds.includes(tag.id)) {
       setQuery("");
       return;
     }
 
-    submittingRef.current = true;
-    try {
-      const assigned = await assignTagToNote(noteId, tag.id);
-      if (assigned) {
-        toast.success("Etiqueta agregada");
-        setQuery("");
-        return;
-      }
-
-      toast.danger("No se pudo agregar la etiqueta");
-    } finally {
-      submittingRef.current = false;
-    }
+    void assignTagToNote(noteId, tag.id).then((assigned) => {
+      if (assigned) setQuery("");
+    });
   };
 
-  const handleCreateAndAssign = async () => {
+  const handleCreateAndAssign = () => {
     const name = query.trim();
-    if (!name || isBusy || submittingRef.current) return;
+    if (!name) return;
 
     if (tags.some((tag) => hasSameTagName(tag.name, name))) {
       toast.danger("Ya existe una etiqueta con ese nombre");
       return;
     }
 
-    submittingRef.current = true;
-    try {
-      const created = await createTag({ name, color: TAG_COLORS[0] });
-      if (!created) {
-        toast.danger("No se pudo crear la etiqueta");
-        return;
-      }
-
-      const assigned = await assignTagToNote(noteId, created.id);
-      if (assigned) {
-        toast.success("Etiqueta creada y agregada");
-        setQuery("");
-        return;
-      }
-
-      toast.danger("La etiqueta se creó, pero no se pudo agregar a la nota");
-    } finally {
-      submittingRef.current = false;
-    }
+    void createTagAndAssign(noteId, {
+      name,
+      color: TAG_COLORS[0],
+    }).then((created) => {
+      if (created) setQuery("");
+    });
   };
 
-  const handleUnassign = async (tagId: UUID) => {
-    if (isBusy || submittingRef.current) return;
-
-    submittingRef.current = true;
-    try {
-      const removed = await unassignTagFromNote(noteId, tagId);
-      if (removed) {
-        toast.success("Etiqueta quitada");
-        return;
-      }
-
-      toast.danger("No se pudo quitar la etiqueta");
-    } finally {
-      submittingRef.current = false;
-    }
+  const handleUnassign = (tagId: UUID) => {
+    void unassignTagFromNote(noteId, tagId);
   };
 
   const handleAction = (key: Key | null) => {
-    if (key === null || isBusy || submittingRef.current) return;
+    if (key === null) return;
 
     if (key === CREATE_TAG_ID) {
-      void handleCreateAndAssign();
+      handleCreateAndAssign();
       return;
     }
 
     const tag = tags.find((item) => item.id === String(key));
-    if (tag) void handleAssignExisting(tag);
+    if (tag) handleAssignExisting(tag);
   };
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Enter") return;
-    if (!canCreate || isBusy || submittingRef.current) return;
+    if (event.key !== "Enter" || !canCreate) return;
 
     event.preventDefault();
-    void handleCreateAndAssign();
+    handleCreateAndAssign();
   };
 
   return (
@@ -174,8 +129,7 @@ export function NoteTagsEditor({ noteId, isDisabled }: NoteTagsEditorProps) {
                 variant="ghost"
                 aria-label={`Quitar ${tag.name}`}
                 className="size-5 min-w-5 p-0"
-                isDisabled={isBusy}
-                onPress={() => void handleUnassign(tag.id)}
+                onPress={() => handleUnassign(tag.id)}
               >
                 <X className="size-3" />
               </Button>
@@ -191,7 +145,6 @@ export function NoteTagsEditor({ noteId, isDisabled }: NoteTagsEditorProps) {
         className="w-full"
         inputValue={query}
         onInputChange={setQuery}
-        isDisabled={isBusy}
         menuTrigger="focus"
         allowsEmptyCollection
       >
@@ -239,12 +192,6 @@ export function NoteTagsEditor({ noteId, isDisabled }: NoteTagsEditorProps) {
           </ListBox>
         </ComboBox.Popover>
       </ComboBox>
-      {isCreatingTag ? (
-        <div className="flex items-center gap-2 text-xs text-muted">
-          <Spinner size="sm" />
-          <span>Creando etiqueta...</span>
-        </div>
-      ) : null}
     </div>
   );
 }
