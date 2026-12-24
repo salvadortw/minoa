@@ -16,7 +16,9 @@ export type ShortcutId =
   | "note.create"
   | "menu-note.open"
   | "toggle-theme"
-  | "shortcut-modal.open";
+  | "shortcut-modal.open"
+  | "note.trash"
+  | "note.favorite";
 
 export type ShortcutRegistration = {
   id: ShortcutId;
