@@ -41,7 +41,7 @@ export function KeyboardProvider({ children }: { children: React.ReactNode }) {
 
       const key = event.key.toLowerCase();
 
-      const shortcutEntry = Object.entries(SHORTCUTS).find(([_, shortcut]) => {
+      const shortcutEntry = Object.entries(SHORTCUTS).find(([, shortcut]) => {
         const modifierMatches =
           hasModifier &&
           !!shortcut.shift === event.shiftKey &&
