@@ -11,8 +11,6 @@ const SAVE_DELAY = 600;
 const TiptapEditor = () => {
   const note = useNoteStore((s) => s.currentActiveNote);
   const updateNote = useNoteStore((s) => s.updateNote);
-  const isSaving = useNoteStore((s) => s.actionStatus.updateNote.pending);
-  const saveError = useNoteStore((s) => s.actionStatus.updateNote.error);
   const [title, setTitle] = useState(note?.title ?? "");
   const titleRef = useRef<HTMLTextAreaElement>(null);
 
@@ -126,12 +124,6 @@ const TiptapEditor = () => {
         }}
         readOnly={note.status === "trash"}
       />
-
-      {(isSaving || saveError) && (
-        <span className="text-xs text-muted">
-          {isSaving ? "Guardando..." : saveError}
-        </span>
-      )}
 
       <div className="prose prose-invert max-w-none">
         <EditorContent editor={editor} readOnly={note.status === "trash"} />
