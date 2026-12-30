@@ -10,7 +10,6 @@ export function useShortcut(id: ShortcutId, handler: ShortcutHandler) {
 
   const handlerRef = useRef(handler);
 
-  // Mantener siempre la última versión del handler.
   useEffect(() => {
     handlerRef.current = handler;
   }, [handler]);

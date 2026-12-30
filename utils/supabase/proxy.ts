@@ -25,7 +25,6 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh session (important for Server Components / cookie rotation)
   const {
     data: { user },
   } = await supabase.auth.getUser();

@@ -9,13 +9,10 @@ import { ShortcutHandler, ShortcutId } from "./types";
 export function KeyboardProvider({ children }: { children: React.ReactNode }) {
   const handlers = useRef(new Map<ShortcutId, ShortcutHandler>());
 
-  // Registrar un comando y devolver su función de limpieza.
   const register = useCallback((id: ShortcutId, handler: ShortcutHandler) => {
     handlers.current.set(id, handler);
 
     return () => {
-      // Evita borrar un handler nuevo si el anterior
-      // se desmontó después de haber sido reemplazado.
       if (handlers.current.get(id) === handler) {
         handlers.current.delete(id);
       }
@@ -56,9 +53,6 @@ export function KeyboardProvider({ children }: { children: React.ReactNode }) {
 
       const [id, shortcut] = shortcutEntry;
 
-      // Evitar interferir con la escritura normal.
-      // Permitimos atajos con modificadores incluso dentro
-      // de inputs, como Cmd+K.
       if (isEditable && !event.metaKey && !event.ctrlKey) {
         return;
       }

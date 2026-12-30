@@ -57,10 +57,14 @@ export function createAuthService(
         return requireProfile(profileRepository);
       },
       async signUp(input) {
-        return profileRepository.update({ username: requireUsername(input.username) });
+        return profileRepository.update({
+          username: requireUsername(input.username),
+        });
       },
       async updateProfile(input) {
-        return profileRepository.update({ username: requireUsername(input.username) });
+        return profileRepository.update({
+          username: requireUsername(input.username),
+        });
       },
       async logout() {
         return Promise.resolve();
@@ -97,10 +101,11 @@ export function createAuthService(
       if (!data.user) throw new Error("No se pudo crear el usuario");
 
       if (!data.session) {
-        throw new Error("Revisa tu correo para confirmar la cuenta antes de iniciar sesión");
+        throw new Error(
+          "Revisa tu correo para confirmar la cuenta antes de iniciar sesión",
+        );
       }
 
-      // Profile row is created by DB trigger; fetch it.
       const profile = await profileRepository.get();
       if (profile) {
         if (profile.username !== username) {
@@ -113,7 +118,9 @@ export function createAuthService(
     },
 
     async updateProfile(input) {
-      return profileRepository.update({ username: requireUsername(input.username) });
+      return profileRepository.update({
+        username: requireUsername(input.username),
+      });
     },
 
     async logout() {
