@@ -73,7 +73,7 @@ export function NavUser() {
           </Avatar.Fallback>
         </Avatar>
 
-        <span>{displayName}</span>
+        <span className="max-md:max-w-36 max-md:truncate">{displayName}</span>
       </div>
 
       <Dropdown>
@@ -151,7 +151,7 @@ export function NavUser() {
           }}
         >
           <Modal.Container>
-            <Modal.Dialog className="sm:max-w-md">
+            <Modal.Dialog className="sm:max-w-md max-md:w-[calc(100vw-2rem)]">
               <Modal.CloseTrigger isDisabled={isUpdating} />
               <Modal.Header>
                 <Modal.Heading>Editar perfil</Modal.Heading>

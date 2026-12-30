@@ -7,7 +7,7 @@ import { TrashNoteActions } from "@/components/notes/trash-note-actions";
 import { useShortcut } from "@/keyboard/use-shortcut";
 import { useNoteStore } from "@/store/note";
 import { Button } from "@heroui/react";
-import { EllipsisVertical } from "lucide-react";
+import { ArrowLeft, EllipsisVertical } from "lucide-react";
 import { useState } from "react";
 
 export function EditorContainer() {
@@ -15,6 +15,7 @@ export function EditorContainer() {
   const activeNote = useNoteStore((s) => s.currentActiveNote);
   const isSaving = useNoteStore((s) => s.actionStatus.updateNote.pending);
   const saveError = useNoteStore((s) => s.actionStatus.updateNote.error);
+  const setMobilePane = useNoteStore((s) => s.setMobilePane);
 
   useShortcut("menu-note.open", () => {
     if (activeNote) {
@@ -28,13 +29,35 @@ export function EditorContainer() {
 
   return (
     <>
-      <section className="flex flex-col p-2">
+      <section className="flex flex-col p-2 max-md:flex-1 max-md:min-h-0 max-md:overflow-y-auto">
         {activeNote.status === "trash" && (
-          <TrashNoteActions note={activeNote} />
+          <>
+            <div className="flex md:hidden mb-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onPress={() => setMobilePane("notes")}
+              >
+                <ArrowLeft />
+                Volver a la lista
+              </Button>
+            </div>
+            <TrashNoteActions note={activeNote} />
+          </>
         )}
 
         {activeNote.status !== "trash" && (
-          <header className="flex items-center gap-2 justify-end">
+          <header className="flex items-center gap-2 justify-end max-md:justify-between">
+            <Button
+              className="md:hidden"
+              variant="ghost"
+              isIconOnly
+              size="sm"
+              aria-label="Volver a la lista"
+              onPress={() => setMobilePane("notes")}
+            >
+              <ArrowLeft />
+            </Button>
             {(isSaving || saveError) && (
               <span className="text-xs text-muted">
                 {isSaving ? "Guardando..." : saveError}

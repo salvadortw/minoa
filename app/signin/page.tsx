@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <section className="flex justify-center items-center my-auto">
+    <section className="flex justify-center items-center my-auto max-md:px-4 max-md:py-6">
       <SignInForm />
     </section>
   );

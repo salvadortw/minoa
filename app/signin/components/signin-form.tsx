@@ -61,7 +61,7 @@ export function SignInForm() {
 
   return (
     <Form
-      className="flex w-sm flex-col gap-4 border rounded-md p-6"
+      className="flex w-sm flex-col gap-4 border rounded-md p-6 max-md:w-full"
       onSubmit={(e) => void onSubmit(e)}
     >
       <header className="text-2xl font-medium">Iniciar sesión</header>

@@ -70,7 +70,7 @@ export function CreateTagModal({
       <Modal>
           <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
             <Modal.Container placement="auto">
-              <Modal.Dialog className="sm:max-w-md">
+              <Modal.Dialog className="sm:max-w-md max-md:w-[calc(100vw-2rem)]">
                 <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>

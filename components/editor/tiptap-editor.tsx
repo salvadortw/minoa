@@ -103,12 +103,12 @@ const TiptapEditor = () => {
   if (!note) return null;
 
   return (
-    <div className="w-full px-4">
+    <div className="w-full px-4 max-md:px-0">
       <textarea
         ref={titleRef}
         rows={1}
         placeholder={DEFAULT_NOTE_TITLE}
-        className="outline-0 border-0 text-4xl font-bold p-0 w-full resize-none overflow-hidden bg-transparent wrap-break-word"
+        className="outline-0 border-0 text-4xl font-bold p-0 w-full resize-none overflow-hidden bg-transparent wrap-break-word max-md:text-2xl"
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         onKeyDown={(event) => {
@@ -125,7 +125,7 @@ const TiptapEditor = () => {
         readOnly={note.status === "trash"}
       />
 
-      <div className="prose prose-invert max-w-none">
+      <div className="prose prose-invert max-w-none max-md:wrap-break-word">
         <EditorContent editor={editor} readOnly={note.status === "trash"} />
       </div>
     </div>

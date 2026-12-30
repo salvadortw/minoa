@@ -76,7 +76,7 @@ export function NoteList() {
   const showViewEmpty = isEmpty && !searchQuery;
 
   return (
-    <section className="h-screen overflow-y-auto">
+    <section className="h-screen overflow-y-auto max-md:h-full max-md:min-h-0">
       {showSkeleton && <SkeletonNotes />}
       {error && (
         <p role="alert" className="pb-2 text-sm text-danger">

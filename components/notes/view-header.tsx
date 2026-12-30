@@ -60,8 +60,8 @@ export function ViewHeader() {
   return (
     <>
       <header className="flex justify-between items-center">
-        <div>
-          <h3 className="font-medium">{viewName}</h3>
+        <div className="max-md:min-w-0">
+          <h3 className="font-medium max-md:truncate">{viewName}</h3>
           {error && (
             <span role="alert" className="text-xs text-danger">
               {error}

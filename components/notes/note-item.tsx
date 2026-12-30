@@ -9,7 +9,7 @@ export function NoteItem({ note }: { note: Note }) {
   const activeNote = useNoteStore((s) => s.currentActiveNote);
   return (
     <article
-      className={`flex flex-col gap-2 rounded-md p-2 cursor-pointer transition-all ${activeNote?.id === note.id ? "bg-accent-soft" : "hover:bg-background-tertiary"}`}
+      className={`flex flex-col gap-2 rounded-md p-2 cursor-pointer transition-all max-md:min-w-0 ${activeNote?.id === note.id ? "bg-accent-soft" : "hover:bg-background-tertiary"}`}
       role="button"
       onClick={() => setActiveNote(note)}
     >

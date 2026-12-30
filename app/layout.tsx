@@ -1,7 +1,7 @@
-import { Toast } from "@heroui/react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { ResponsiveToastProvider } from "@/components/mobile/responsive-toast-provider";
 import { Providers } from "@/providers/providers";
 
 const geistSans = Geist({
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <Providers>
           {children}
-          <Toast.Provider width={350} placement="bottom end" />
+          <ResponsiveToastProvider />
         </Providers>
       </body>
     </html>

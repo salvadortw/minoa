@@ -15,7 +15,7 @@ export function TagChip({ noteId }: { noteId: UUID }) {
   });
 
   return (
-    <div className="line-clamp-1 flex gap-1">
+    <div className="line-clamp-1 flex gap-1 max-md:min-w-0 max-md:overflow-hidden">
       {noteTags.map((tag) => (
         <Chip key={tag.id} size="sm" variant="soft" color="accent">
           {tag.name}

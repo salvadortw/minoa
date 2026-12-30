@@ -44,7 +44,7 @@ export function DeleteNoteModal({
         }}
       >
         <Modal.Container>
-          <Modal.Dialog className="sm:max-w-90">
+          <Modal.Dialog className="sm:max-w-90 max-md:w-[calc(100vw-2rem)]">
             <Modal.CloseTrigger isDisabled={isDeleting} />
             <Modal.Header>
               <Modal.Heading>¿Eliminar nota?</Modal.Heading>
@@ -57,7 +57,7 @@ export function DeleteNoteModal({
                 </p>
               )}
             </Modal.Body>
-            <Modal.Footer>
+            <Modal.Footer className="max-md:flex-col max-md:items-stretch">
               <Button
                 variant="ghost"
                 isDisabled={isDeleting}

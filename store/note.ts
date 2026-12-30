@@ -84,9 +84,13 @@ interface NoteState {
   profile: Profile | null;
   sort: NoteSort;
   searchQuery: string;
+  mobilePane: "notes" | "editor";
+  mobileDrawerOpen: boolean;
   actionStatus: ActionStatusMap;
   setCurrentView: (view: NoteView) => void;
   setCurrentActiveNote: (note: Note) => void;
+  setMobilePane: (pane: "notes" | "editor") => void;
+  setMobileDrawerOpen: (open: boolean) => void;
   setSort: (sort: NoteSort) => void;
   loadNotes: (view: NoteView) => Promise<void>;
   loadTags: () => Promise<void>;
@@ -519,18 +523,25 @@ export function createNoteStore(gateway: AppGateway) {
       profile: null,
       sort: DEFAULT_NOTE_SORT,
       searchQuery: "",
+      mobilePane: "notes",
+      mobileDrawerOpen: false,
       actionStatus: createInitialActionStatus(),
 
       setCurrentView: (view) =>
         set((state) => ({
           currentView: view,
           searchQuery: "",
+          mobilePane: "notes",
+          mobileDrawerOpen: false,
           actionStatus: {
             ...state.actionStatus,
             loadNotes: { pending: true, error: null },
           },
         })),
-      setCurrentActiveNote: (note) => set({ currentActiveNote: note }),
+      setCurrentActiveNote: (note) =>
+        set({ currentActiveNote: note, mobilePane: "editor" }),
+      setMobilePane: (mobilePane) => set({ mobilePane }),
+      setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
       setSort: (sort) =>
         set((state) => ({ sort, notes: sortNotes(state.notes, sort) })),
 
@@ -622,6 +633,7 @@ export function createNoteStore(gateway: AppGateway) {
         const now = new Date().toISOString();
         const tempId = crypto.randomUUID();
         const previousActiveNote = state.currentActiveNote;
+        const previousMobilePane = state.mobilePane;
 
         const optimisticNote: Note = {
           id: tempId,
@@ -657,6 +669,7 @@ export function createNoteStore(gateway: AppGateway) {
                 : current.notes,
               tagIdsByNote: { ...current.tagIdsByNote, [tempId]: [] },
               currentActiveNote: optimisticNote,
+              mobilePane: "editor",
             })),
           request: () => gateway.createNote(input),
           commit: (note) =>
@@ -696,6 +709,7 @@ export function createNoteStore(gateway: AppGateway) {
                   current.currentActiveNote === optimisticNote
                     ? previousActiveNote
                     : current.currentActiveNote,
+                mobilePane: previousMobilePane,
               };
             }),
         });

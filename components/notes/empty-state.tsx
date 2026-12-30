@@ -21,7 +21,7 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <section className="flex flex-col gap-2 justify-center text-center items-center py-12 h-[60vh]">
+    <section className="flex flex-col gap-2 justify-center text-center items-center py-12 h-[60vh] max-md:h-auto max-md:min-h-[45vh]">
       <div className="bg-background-tertiary p-2 rounded-full">
         {Icon && <Icon size={20} />}
       </div>
