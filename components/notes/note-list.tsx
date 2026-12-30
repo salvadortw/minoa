@@ -76,7 +76,7 @@ export function NoteList() {
   const showViewEmpty = isEmpty && !searchQuery;
 
   return (
-    <section className="h-screen overflow-y-auto scrollbar-thumb-background-secondary">
+    <section className="h-screen overflow-y-auto">
       {showSkeleton && <SkeletonNotes />}
       {error && (
         <p role="alert" className="pb-2 text-sm text-danger">
